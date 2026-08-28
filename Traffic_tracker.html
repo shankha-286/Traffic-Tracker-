@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CityPulse AI | Geospatial Intelligence</title>
+
+<!-- Leaflet Map -->
+<link
+rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script
+src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Inter,Arial,sans-serif;
+}
+
+body{
+    background:#07111f;
+    color:#e5e7eb;
+}
+
+/* ================= SIDEBAR ================= */
+
+.sidebar{
+    position:fixed;
+    left:0;
+    top:0;
+    width:245px;
+    height:100vh;
+    background:#0b1728;
+    border-right:1px solid #1e293b;
+    padding:22px 14px;
+    z-index:1000;
+}
+
+.logo{
+    font-size:22px;
+    font-weight:800;
+    color:#38bdf8;
+    padding:10px 14px 30px;
+}
+
+.logo span{
+    color:white;
+}
+
+.logo small{
+    display:block;
+    font-size:10px;
+    color:#64748b;
+    margin-top:5px;
+    letter-spacing:2px;
+}
+
+.menu-title{
+    font-size:10px;
+    color:#64748b;
+    padding:15px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+}
+
+.menu{
+    list-style:none;
+}
+
+.menu li{
+    padding:13px 15px;
+    margin:5px 0;
+    border-radius:9px;
+    color:#94a3b8;
+    cursor:pointer;
+    transition:.25s;
+}
+
+.menu li:hover{
+    background:#10243d;
+    color:#38bdf8;
+}
+
+.menu li.active{
+    background:#0c3453;
+    color:#38bdf8;
+}
+
+.menu-icon{
+    width:25px;
+    display:inline-block;
+}
+
+/* ================= MAIN ================= */
+
+.main{
+    margin-left:245px;
+    padding:28px;
+}
+
+/* ================= PAGE ================= */
+
+.page{
+    display:none;
+}
+
+.page.active{
+    display:block;
+    animation:fade .3s ease;
+}
+
+@keyframes fade{
+
+    from{
+        opacity:0;
+        transform:translateY(5px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+
+}
+
+/* ================= HEADER ================= */
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+}
+
+.header h1{
+    font-size:28px;
+}
+
+.header p{
+    color:#64748b;
+    margin-top:7px;
+}
+
+.online{
+    background:#052e1b;
+    color:#4ade80;
+    padding:9px 15px;
+    border-radius:20px;
+    font-size:13px;
+}
+
+/* ================= STAT CARDS ================= */
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:18px;
+    margin-bottom:20px;
+}
+
+.card{
+    background:#0c192b;
+    border:1px solid #1e293b;
+    border-radius:12px;
+    padding:20px;
+}
+
+.stat-label{
+    color:#64748b;
+    font-size:13px;
+    margin-bottom:10px;
+}
+
+.stat-value{
+    font-size:28px;
+    font-weight:700;
+}
+
+.blue{
+    color:#38bdf8;
+}
+
+.green{
+    color:#4ade80;
+}
+
+.orange{
+    color:#fb923c;
+}
+
+.red{
+    color:#f87171;
+}
+
+/* ================= GRID ================= */
+
+.grid2{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+}
+
+.grid3{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+}
+
+/* ================= CARD HEADER ================= */
+
+.card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:18px;
+}
+
+.card-header h2{
+    font-size:17px;
+}
+
+.card-header span{
+    color:#64748b;
+    font-size:12px;
+}
+
+/* ================= MAP ================= */
+
+#dashboardMap,
+#mainMap{
+    height:430px;
+    border-radius:9px;
+}
+
+.leaflet-container{
+    background:#0f172a;
+}
+
+/* ================= CONGESTION ================= */
+
+.road{
+    margin-bottom:20px;
+}
+
+.road-top{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:7px;
+    font-size:13px;
+}
+
+.progress{
+    height:8px;
+    background:#1e293b;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.progress-bar{
+    height:100%;
+    border-radius:20px;
+}
+
+.progress-red{
+    background:#ef4444;
+}
+
+.progress-orange{
+    background:#f97316;
+}
+
+.progress-green{
+    background:#22c55e;
+}
+
+/* ================= CAMERAS ================= */
+
+.camera-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+}
+
+.camera{
+    background:#0c192b;
+    border:1px solid #1e293b;
+    border-radius:12px;
+    overflow:hidden;
+}
+
+.camera-screen{
+    height:150px;
+    background:
+        linear-gradient(
+            rgba(10,20,35,.7),
+            rgba(10,20,35,.7)
+        ),
+        linear-gradient(135deg,#334155,#0f172a);
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:45px;
+}
+
+.camera-info{
+    padding:15px;
+}
+
+.camera-name{
+    font-weight:700;
+}
+
+.camera-location{
+    color:#64748b;
+    font-size:12px;
+    margin-top:5px;
+}
+
+.camera-status{
+    color:#4ade80;
+    font-size:12px;
+    margin-top:9px;
+}
+
+/* ================= BUTTON ================= */
+
+button{
+    border:none;
+    background:#0284c7;
+    color:white;
+    padding:10px 15px;
+    border-radius:7px;
+    cursor:pointer;
+    font-weight:600;
+}
+
+button:hover{
+    background:#0369a1;
+}
+
+button.secondary{
+    background:#172a42;
+    color:#94a3b8;
+}
+
+/* ================= VEHICLE SEARCH ================= */
+
+.search{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.search input,
+.ai-input input{
+    flex:1;
+    background:#07111f;
+    color:white;
+    border:1px solid #334155;
+    border-radius:7px;
+    padding:13px;
+    outline:none;
+}
+
+.search input:focus,
+.ai-input input:focus{
+    border-color:#0284c7;
+}
+
+/* ================= JOURNEY ================= */
+
+.journey-info{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.journey-stat{
+    background:#07111f;
+    padding:15px;
+    border-radius:8px;
+}
+
+.journey-stat label{
+    display:block;
+    color:#64748b;
+    font-size:11px;
+    margin-bottom:7px;
+}
+
+.journey-stat strong{
+    font-size:18px;
+}
+
+.timeline{
+    position:relative;
+    margin-top:25px;
+    padding-left:30px;
+}
+
+.timeline:before{
+    content:"";
+    position:absolute;
+    left:9px;
+    top:5px;
+    bottom:5px;
+    width:2px;
+    background:#0284c7;
+}
+
+.timeline-item{
+    position:relative;
+    margin-bottom:25px;
+}
+
+.timeline-dot{
+    position:absolute;
+    left:-27px;
+    top:2px;
+    width:16px;
+    height:16px;
+    border-radius:50%;
+    background:#0284c7;
+    border:3px solid #07111f;
+}
+
+.timeline-item h3{
+    font-size:14px;
+}
+
+.timeline-item p{
+    color:#64748b;
+    font-size:12px;
+    margin-top:4px;
+}
+
+/* ================= TABLE ================= */
+
+.table-container{
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    padding:14px;
+    text-align:left;
+    border-bottom:1px solid #1e293b;
+    font-size:13px;
+}
+
+th{
+    color:#64748b;
+    font-weight:500;
+}
+
+.badge{
+    padding:5px 9px;
+    border-radius:15px;
+    font-size:11px;
+}
+
+.badge-green{
+    background:#052e1b;
+    color:#4ade80;
+}
+
+.badge-orange{
+    background:#3a2105;
+    color:#fb923c;
+}
+
+.badge-red{
+    background:#3a0b0b;
+    color:#f87171;
+}
+
+/* ================= ANALYTICS ================= */
+
+.chart{
+    height:250px;
+    display:flex;
+    align-items:end;
+    justify-content:space-around;
+    gap:10px;
+    padding:20px 5px 25px;
+}
+
+.bar{
+    width:35px;
+    background:linear-gradient(#38bdf8,#0369a1);
+    border-radius:5px 5px 0 0;
+    position:relative;
+}
+
+.bar span{
+    position:absolute;
+    bottom:-23px;
+    width:100%;
+    text-align:center;
+    color:#64748b;
+    font-size:10px;
+}
+
+/* ================= AI ================= */
+
+.ai-box{
+    max-width:850px;
+}
+
+.ai-message{
+    background:#0c192b;
+    border:1px solid #1e293b;
+    border-radius:10px;
+    padding:18px;
+    margin-bottom:15px;
+}
+
+.ai-message strong{
+    color:#38bdf8;
+}
+
+.ai-message p{
+    margin-top:9px;
+    color:#94a3b8;
+    line-height:1.6;
+}
+
+.ai-input{
+    display:flex;
+    gap:10px;
+}
+
+/* ================= ALERT ================= */
+
+.alert{
+    padding:15px;
+    background:#2a1606;
+    border:1px solid #7c3f08;
+    border-radius:8px;
+    color:#fdba74;
+    margin-top:15px;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media(max-width:1100px){
+
+    .stats{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .grid2{
+        grid-template-columns:1fr;
+    }
+
+    .camera-grid{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+}
+
+@media(max-width:700px){
+
+    .sidebar{
+        width:65px;
+        padding:15px 7px;
+    }
+
+    .logo{
+        font-size:0;
+        text-align:center;
+    }
+
+    .logo:before{
+        content:"🚦";
+        font-size:25px;
+    }
+
+    .logo span,
+    .logo small,
+    .menu-title{
+        display:none;
+    }
+
+    .menu li{
+        font-size:0;
+        text-align:center;
+    }
+
+    .menu-icon{
+        font-size:20px;
+    }
+
+    .main{
+        margin-left:65px;
+        padding:15px;
+    }
+
+    .stats,
+    .camera-grid,
+    .grid3{
+        grid-template-columns:1fr;
+    }
+
+    .journey-info{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .header{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:10px;
+    }
+
+}
+
+</style>
+</head>
+
+
+<body>
+
+
+<!-- ======================================================
+                        SIDEBAR
+======================================================= -->
+
+<aside class="sidebar">
+
+    <div class="logo">
+        City<span>Pulse AI</span>
+        <small>GEOSPATIAL INTELLIGENCE</small>
+    </div>
+
+    <div class="menu-title">
+        Monitoring
+    </div>
+
+    <ul class="menu">
+
+        <li class="active" onclick="showPage('dashboard',this)">
+            <span class="menu-icon">📊</span>
+            Dashboard
+        </li>
+
+        <li onclick="showPage('cameras',this)">
+            <span class="menu-icon">📹</span>
+            Live Cameras
+        </li>
+
+        <li onclick="showPage('vehicles',this)">
+            <span class="menu-icon">🚗</span>
+            Vehicles
+        </li>
+
+        <li onclick="showPage('map',this)">
+            <span class="menu-icon">🗺️</span>
+            GIS Traffic Map
+        </li>
+
+        <li onclick="showPage('analytics',this)">
+            <span class="menu-icon">📈</span>
+            Analytics
+        </li>
+
+        <li onclick="showPage('assistant',this)">
+            <span class="menu-icon">🤖</span>
+            AI Assistant
+        </li>
+
+    </ul>
+
+</aside>
+
+
+<!-- ======================================================
+                        MAIN
+======================================================= -->
+
+<main class="main">
+
+
+<!-- ======================================================
+                    DASHBOARD
+======================================================= -->
+
+<section id="dashboard" class="page active">
+
+    <div class="header">
+
+        <div>
+            <h1>City Traffic Intelligence</h1>
+            <p>
+                Geospatial vehicle trajectory monitoring system
+            </p>
+        </div>
+
+        <div class="online">
+            ● System Online
+        </div>
+
+    </div>
+
+
+    <!-- STATS -->
+
+    <div class="stats">
+
+        <div class="card">
+
+            <div class="stat-label">
+                Vehicles Detected
+            </div>
+
+            <div class="stat-value blue">
+                12,452
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                Active Cameras
+            </div>
+
+            <div class="stat-value green">
+                24
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                Average Speed
+            </div>
+
+            <div class="stat-value orange">
+                32 km/h
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                City Congestion
+            </div>
+
+            <div class="stat-value red">
+                HIGH
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- MAP + CONGESTION -->
+
+    <div class="grid2">
+
+
+        <div class="card">
+
+            <div class="card-header">
+
+                <h2>🗺️ Live Traffic Map</h2>
+
+                <span>
+                    LIVE DATA
+                </span>
+
+            </div>
+
+            <div id="dashboardMap"></div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-header">
+
+                <h2>🚦 Road Congestion</h2>
+
+            </div>
+
+
+            <div class="road">
+
+                <div class="road-top">
+                    <span>MG Road</span>
+                    <span class="red">91%</span>
+                </div>
+
+                <div class="progress">
+                    <div
+                        class="progress-bar progress-red"
+                        style="width:91%">
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="road">
+
+                <div class="road-top">
+                    <span>Station Road</span>
+                    <span class="orange">67%</span>
+                </div>
+
+                <div class="progress">
+                    <div
+                        class="progress-bar progress-orange"
+                        style="width:67%">
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="road">
+
+                <div class="road-top">
+                    <span>Airport Road</span>
+                    <span class="orange">58%</span>
+                </div>
+
+                <div class="progress">
+                    <div
+                        class="progress-bar progress-orange"
+                        style="width:58%">
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="road">
+
+                <div class="road-top">
+                    <span>Ring Road</span>
+                    <span class="green">31%</span>
+                </div>
+
+                <div class="progress">
+                    <div
+                        class="progress-bar progress-green"
+                        style="width:31%">
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="alert">
+
+                ⚠️
+                <strong> AI Traffic Alert</strong>
+
+                <p style="margin-top:7px;font-size:12px">
+
+                    MG Road traffic is 42% above
+                    the normal average.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <br>
+
+
+    <!-- RECENT VEHICLES -->
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <h2>🚗 Recent Vehicle Detections</h2>
+
+            <button onclick="showPage('vehicles',document.querySelectorAll('.menu li')[2])">
+                View Vehicles
+            </button>
+
+        </div>
+
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Vehicle</th>
+                        <th>Camera</th>
+                        <th>Location</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    <tr>
+                        <td>MH12AB1234</td>
+                        <td>CAM01</td>
+                        <td>Main Road</td>
+                        <td>10:32 AM</td>
+                        <td>
+                            <span class="badge badge-green">
+                                Detected
+                            </span>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>KA05XY7821</td>
+                        <td>CAM02</td>
+                        <td>Junction A</td>
+                        <td>10:35 AM</td>
+                        <td>
+                            <span class="badge badge-green">
+                                Detected
+                            </span>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>DL04EF8910</td>
+                        <td>CAM03</td>
+                        <td>City Center</td>
+                        <td>10:38 AM</td>
+                        <td>
+                            <span class="badge badge-orange">
+                                Tracking
+                            </span>
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- ======================================================
+                        CAMERAS
+======================================================= -->
+
+<section id="cameras" class="page">
+
+    <div class="header">
+
+        <div>
+            <h1>📹 Camera Network</h1>
+
+            <p>
+                Connected traffic monitoring cameras
+            </p>
+        </div>
+
+        <div class="online">
+            ● 24 / 24 Online
+        </div>
+
+    </div>
+
+
+    <div class="camera-grid">
+
+
+        <div class="camera">
+
+            <div class="camera-screen">
+                🚗
+            </div>
+
+            <div class="camera-info">
+
+                <div class="camera-name">
+                    CAM01
+                </div>
+
+                <div class="camera-location">
+                    Main Road
+                </div>
+
+                <div class="camera-status">
+                    ● Online · 342 vehicles
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="camera">
+
+            <div class="camera-screen">
+                🚦
+            </div>
+
+            <div class="camera-info">
+
+                <div class="camera-name">
+                    CAM02
+                </div>
+
+                <div class="camera-location">
+                    Junction A
+                </div>
+
+                <div class="camera-status">
+                    ● Online · 521 vehicles
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="camera">
+
+            <div class="camera-screen">
+                🚌
+            </div>
+
+            <div class="camera-info">
+
+                <div class="camera-name">
+                    CAM03
+                </div>
+
+                <div class="camera-location">
+                    City Center
+                </div>
+
+                <div class="camera-status">
+                    ● Online · 287 vehicles
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="camera">
+
+            <div class="camera-screen">
+                🚚
+            </div>
+
+            <div class="camera-info">
+
+                <div class="camera-name">
+                    CAM04
+                </div>
+
+                <div class="camera-location">
+                    Highway
+                </div>
+
+                <div class="camera-status">
+                    ● Online · 654 vehicles
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="camera">
+
+            <div class="camera-screen">
+                🚕
+            </div>
+
+            <div class="camera-info">
+
+                <div class="camera-name">
+                    CAM05
+                </div>
+
+                <div class="camera-location">
+                    Airport Road
+                </div>
+
+                <div class="camera-status">
+                    ● Online · 431 vehicles
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="camera">
+
+            <div class="camera-screen">
+                🏍️
+            </div>
+
+            <div class="camera-info">
+
+                <div class="camera-name">
+                    CAM06
+                </div>
+
+                <div class="camera-location">
+                    Ring Road
+                </div>
+
+                <div class="camera-status">
+                    ● Online · 198 vehicles
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- ======================================================
+                        VEHICLES
+======================================================= -->
+
+<section id="vehicles" class="page">
+
+    <div class="header">
+
+        <div>
+
+            <h1>🚗 Vehicle Journey Intelligence</h1>
+
+            <p>
+                Reconstruct vehicle paths across multiple cameras
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <h2>🔍 Search Vehicle Journey</h2>
+
+        </div>
+
+
+        <div class="search">
+
+            <input
+                id="vehicleInput"
+                placeholder="Enter vehicle number e.g. MH12AB1234"
+            >
+
+            <button onclick="searchVehicle()">
+                Search Journey
+            </button>
+
+        </div>
+
+
+        <div id="vehicleResult">
+
+            <div class="journey-info">
+
+                <div class="journey-stat">
+
+                    <label>
+                        VEHICLE
+                    </label>
+
+                    <strong
+                        id="resultVehicle"
+                        class="blue">
+                    </strong>
+
+                </div>
+
+
+                <div class="journey-stat">
+
+                    <label>
+                        DISTANCE
+                    </label>
+
+                    <strong
+                        id="resultDistance">
+                    </strong>
+
+                </div>
+
+
+                <div class="journey-stat">
+
+                    <label>
+                        TRAVEL TIME
+                    </label>
+
+                    <strong
+                        id="resultTime">
+                    </strong>
+
+                </div>
+
+
+                <div class="journey-stat">
+
+                    <label>
+                        AVG SPEED
+                    </label>
+
+                    <strong
+                        id="resultSpeed"
+                        class="green">
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <div class="grid2">
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <h2>🗺️ Reconstructed Trajectory</h2>
+
+                    </div>
+
+                    <div id="journeyMap"
+                         style="height:400px;border-radius:8px">
+                    </div>
+
+                </div>
+
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <h2>📍 Camera Sequence</h2>
+
+                    </div>
+
+                    <div
+                        id="timeline"
+                        class="timeline">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <br>
+
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <h2>Recent Vehicle Detections</h2>
+
+        </div>
+
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Vehicle</th>
+                        <th>Camera</th>
+                        <th>Location</th>
+                        <th>Timestamp</th>
+                        <th>Confidence</th>
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    <tr>
+                        <td>MH12AB1234</td>
+                        <td>CAM01</td>
+                        <td>Main Road</td>
+                        <td>10:32 AM</td>
+                        <td class="green">94%</td>
+                    </tr>
+
+                    <tr>
+                        <td>MH12AB1234</td>
+                        <td>CAM02</td>
+                        <td>Junction A</td>
+                        <td>10:41 AM</td>
+                        <td class="green">91%</td>
+                    </tr>
+
+                    <tr>
+                        <td>MH12AB1234</td>
+                        <td>CAM04</td>
+                        <td>City Center</td>
+                        <td>10:49 AM</td>
+                        <td class="green">96%</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- ======================================================
+                        GIS MAP
+======================================================= -->
+
+<section id="map" class="page">
+
+    <div class="header">
+
+        <div>
+
+            <h1>🗺️ Geospatial Traffic Map</h1>
+
+            <p>
+                Camera locations and reconstructed vehicle trajectories
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <h2>
+                City GIS View
+            </h2>
+
+            <button
+                class="secondary"
+                onclick="drawDemoRoute()">
+                Show Demo Route
+            </button>
+
+        </div>
+
+
+        <div id="mainMap"></div>
+
+    </div>
+
+
+    <br>
+
+
+    <div class="grid3">
+
+        <div class="card">
+
+            <div class="stat-label">
+                CAMERA NODES
+            </div>
+
+            <div class="stat-value blue">
+                24
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                VEHICLES TRACKED
+            </div>
+
+            <div class="stat-value green">
+                1,842
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                TRAJECTORIES
+            </div>
+
+            <div class="stat-value orange">
+                624
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- ======================================================
+                        ANALYTICS
+======================================================= -->
+
+<section id="analytics" class="page">
+
+    <div class="header">
+
+        <div>
+
+            <h1>📈 Traffic Analytics</h1>
+
+            <p>
+                Spatial-temporal traffic analysis
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="stats">
+
+        <div class="card">
+
+            <div class="stat-label">
+                PEAK HOUR
+            </div>
+
+            <div class="stat-value orange">
+                6–7 PM
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                AVG TRAVEL TIME
+            </div>
+
+            <div class="stat-value">
+                18 min
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                AVG SPEED
+            </div>
+
+            <div class="stat-value green">
+                32 km/h
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="stat-label">
+                CONGESTION
+            </div>
+
+            <div class="stat-value red">
+                +17%
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="grid2">
+
+
+        <div class="card">
+
+            <div class="card-header">
+
+                <h2>
+                    Vehicles Per Hour
+                </h2>
+
+            </div>
+
+
+            <div class="chart">
+
+                <div class="bar" style="height:35%">
+                    <span>9AM</span>
+                </div>
+
+                <div class="bar" style="height:50%">
+                    <span>10AM</span>
+                </div>
+
+                <div class="bar" style="height:62%">
+                    <span>11AM</span>
+                </div>
+
+                <div class="bar" style="height:48%">
+                    <span>12PM</span>
+                </div>
+
+                <div class="bar" style="height:76%">
+                    <span>1PM</span>
+                </div>
+
+                <div class="bar" style="height:92%">
+                    <span>2PM</span>
+                </div>
+
+                <div class="bar" style="height:65%">
+                    <span>3PM</span>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-header">
+
+                <h2>
+                    🤖 Spatial-Temporal Insights
+                </h2>
+
+            </div>
+
+
+            <div class="ai-message">
+
+                <strong>
+                    🔴 Congestion Hotspot
+                </strong>
+
+                <p>
+                    MG Road has the highest traffic density
+                    during the evening peak period.
+                </p>
+
+            </div>
+
+
+            <div class="ai-message">
+
+                <strong>
+                    🚗 Journey Pattern
+                </strong>
+
+                <p>
+                    Most vehicles travel from Main Road
+                    toward City Center between 5–7 PM.
+                </p>
+
+            </div>
+
+
+            <div class="ai-message">
+
+                <strong>
+                    💡 Recommendation
+                </strong>
+
+                <p>
+                    Ring Road can be used as an alternative
+                    route to reduce congestion.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- ======================================================
+                        AI ASSISTANT
+======================================================= -->
+
+<section id="assistant" class="page">
+
+    <div class="header">
+
+        <div>
+
+            <h1>🤖 AI Traffic Assistant</h1>
+
+            <p>
+                Ask questions about vehicles, routes and traffic
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="ai-box">
+
+        <div class="ai-message">
+
+            <strong>
+                🤖 CityPulse AI
+            </strong>
+
+            <p>
+                Hello! I can analyze the demo traffic
+                data. Ask me about congestion, vehicles,
+                routes or camera locations.
+            </p>
+
+        </div>
+
+
+        <div
+            id="aiAnswer"
+            class="ai-message"
+            style="display:none">
+        </div>
+
+
+        <div class="ai-input">
+
+            <input
+                id="aiInput"
+                placeholder="Ask: Where is the highest congestion?"
+            >
+
+            <button onclick="askAI()">
+                Ask AI
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+</main>
+
+
+
+<script>
+
+/* ======================================================
+                    CAMERA DATA
+====================================================== */
+
+const cameras = [
+
+    {
+        id:"CAM01",
+        name:"Main Road",
+        lat:19.0760,
+        lon:72.8777
+    },
+
+    {
+        id:"CAM02",
+        name:"Junction A",
+        lat:19.0820,
+        lon:72.8810
+    },
+
+    {
+        id:"CAM03",
+        name:"City Center",
+        lat:19.0900,
+        lon:72.8900
+    },
+
+    {
+        id:"CAM04",
+        name:"Highway",
+        lat:19.0950,
+        lon:72.9000
+    },
+
+    {
+        id:"CAM05",
+        name:"Airport Road",
+        lat:19.0880,
+        lon:72.8700
+    },
+
+    {
+        id:"CAM06",
+        name:"Ring Road",
+        lat:19.0700,
+        lon:72.8650
+    }
+
+];
+
+
+/* ======================================================
+                    VEHICLE DATA
+====================================================== */
+
+const vehicles = {
+
+    "MH12AB1234":[
+
+        {
+            camera:"CAM01",
+            location:"Main Road",
+            lat:19.0760,
+            lon:72.8777,
+            time:"10:32 AM"
+        },
+
+        {
+            camera:"CAM02",
+            location:"Junction A",
+            lat:19.0820,
+            lon:72.8810,
+            time:"10:41 AM"
+        },
+
+        {
+            camera:"CAM04",
+            location:"Highway",
+            lat:19.0950,
+            lon:72.9000,
+            time:"10:49 AM"
+        }
+
+    ],
+
+
+    "KA05XY7821":[
+
+        {
+            camera:"CAM06",
+            location:"Ring Road",
+            lat:19.0700,
+            lon:72.8650,
+            time:"11:05 AM"
+        },
+
+        {
+            camera:"CAM01",
+            location:"Main Road",
+            lat:19.0760,
+            lon:72.8777,
+            time:"11:14 AM"
+        },
+
+        {
+            camera:"CAM03",
+            location:"City Center",
+            lat:19.0900,
+            lon:72.8900,
+            time:"11:25 AM"
+        }
+
+    ],
+
+
+    "DL04EF8910":[
+
+        {
+            camera:"CAM05",
+            location:"Airport Road",
+            lat:19.0880,
+            lon:72.8700,
+            time:"12:10 PM"
+        },
+
+        {
+            camera:"CAM02",
+            location:"Junction A",
+            lat:19.0820,
+            lon:72.8810,
+            time:"12:20 PM"
+        },
+
+        {
+            camera:"CAM03",
+            location:"City Center",
+            lat:19.0900,
+            lon:72.8900,
+            time:"12:29 PM"
+        }
+
+    ]
+
+};
+
+
+/* ======================================================
+                    PAGE NAVIGATION
+====================================================== */
+
+function showPage(pageId, clickedItem){
+
+    document.querySelectorAll(".page")
+        .forEach(page=>{
+            page.classList.remove("active");
+        });
+
+
+    document.getElementById(pageId)
+        .classList.add("active");
+
+
+    document.querySelectorAll(".menu li")
+        .forEach(item=>{
+            item.classList.remove("active");
+        });
+
+
+    if(clickedItem){
+        clickedItem.classList.add("active");
+    }
+
+
+    /* Fix map size when page becomes visible */
+
+    setTimeout(()=>{
+
+        if(window.mainMap){
+            mainMap.invalidateSize();
+        }
+
+        if(window.journeyMap){
+            journeyMap.invalidateSize();
+        }
+
+    },200);
+
+}
+
+
+/* ======================================================
+                    DASHBOARD MAP
+====================================================== */
+
+let dashboardMap;
+
+dashboardMap = L.map("dashboardMap")
+    .setView([19.083,72.883],13);
+
+
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        attribution:"© OpenStreetMap contributors"
+    }
+).addTo(dashboardMap);
+
+
+/* Add camera markers */
+
+cameras.forEach(camera=>{
+
+    L.marker([
+        camera.lat,
+        camera.lon
+    ])
+    .addTo(dashboardMap)
+    .bindPopup(
+        `<b>${camera.id}</b><br>${camera.name}<br>
+        <span style="color:#16a34a">● Online</span>`
+    );
+
+});
+
+
+/* Demo route on dashboard */
+
+const demoRoute = vehicles["MH12AB1234"]
+    .map(point=>[
+        point.lat,
+        point.lon
+    ]);
+
+
+L.polyline(
+    demoRoute,
+    {
+        color:"#38bdf8",
+        weight:4,
+        opacity:.8
+    }
+).addTo(dashboardMap);
+
+
+/* ======================================================
+                    MAIN GIS MAP
+====================================================== */
+
+let mainMap;
+
+mainMap = L.map("mainMap")
+    .setView([19.083,72.883],13);
+
+
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        attribution:"© OpenStreetMap contributors"
+    }
+).addTo(mainMap);
+
+
+/* Camera markers */
+
+cameras.forEach(camera=>{
+
+    L.marker([
+        camera.lat,
+        camera.lon
+    ])
+    .addTo(mainMap)
+    .bindPopup(
+        `<b>${camera.id}</b><br>
+        ${camera.name}<br>
+        Vehicles monitored: 300+`
+    );
+
+});
+
+
+let mainRoute;
+
+
+/* ======================================================
+                DRAW DEMO ROUTE
+====================================================== */
+
+function drawDemoRoute(){
+
+    if(mainRoute){
+        mainMap.removeLayer(mainRoute);
+    }
+
+
+    const points =
+        vehicles["MH12AB1234"].map(point=>[
+            point.lat,
+            point.lon
+        ]);
+
+
+    mainRoute = L.polyline(
+        points,
+        {
+            color:"#f97316",
+            weight:6,
+            opacity:.9
+        }
+    ).addTo(mainMap);
+
+
+    mainMap.fitBounds(
+        mainRoute.getBounds(),
+        {
+            padding:[30,30]
+        }
+    );
+
+}
+
+
+/* ======================================================
+                VEHICLE SEARCH
+====================================================== */
+
+let journeyMap;
+let journeyRoute;
+
+
+function searchVehicle(){
+
+    const input =
+        document.getElementById("vehicleInput");
+
+
+    const vehicle =
+        input.value
+            .trim()
+            .toUpperCase();
+
+
+    if(!vehicle){
+
+        alert(
+            "Please enter a vehicle number."
+        );
+
+        return;
+
+    }
+
+
+    const data =
+        vehicles[vehicle];
+
+
+    if(!data){
+
+        alert(
+            "Vehicle not found in demo data.\n\nTry:\nMH12AB1234\nKA05XY7821\nDL04EF8910"
+        );
+
+        return;
+
+    }
+
+
+    /* Display vehicle */
+
+    document.getElementById(
+        "resultVehicle"
+    ).innerText = vehicle;
+
+
+    /* Calculate distance */
+
+    let distance = 0;
+
+
+    for(
+        let i=1;
+        i<data.length;
+        i++
+    ){
+
+        distance +=
+            calculateDistance(
+                data[i-1].lat,
+                data[i-1].lon,
+                data[i].lat,
+                data[i].lon
+            );
+
+    }
+
+
+    distance =
+        distance.toFixed(2);
+
+
+    /* Demo travel time */
+
+    let travelMinutes;
+
+
+    if(vehicle==="MH12AB1234"){
+        travelMinutes=17;
+    }
+
+    else if(vehicle==="KA05XY7821"){
+        travelMinutes=20;
+    }
+
+    else{
+        travelMinutes=19;
+    }
+
+
+    const speed =
+        (
+            parseFloat(distance)
+            /
+            (travelMinutes/60)
+        ).toFixed(1);
+
+
+    document.getElementById(
+        "resultDistance"
+    ).innerText =
+        distance+" km";
+
+
+    document.getElementById(
+        "resultTime"
+    ).innerText =
+        travelMinutes+" min";
+
+
+    document.getElementById(
+        "resultSpeed"
+    ).innerText =
+        speed+" km/h";
+
+
+    /* Timeline */
+
+    const timeline =
+        document.getElementById("timeline");
+
+
+    timeline.innerHTML="";
+
+
+    data.forEach((point,index)=>{
+
+        timeline.innerHTML += `
+
+            <div class="timeline-item">
+
+                <div class="timeline-dot"></div>
+
+                <h3>
+                    ${point.camera}
+                    · ${point.location}
+                </h3>
+
+                <p>
+                    📍 ${point.lat.toFixed(4)},
+                    ${point.lon.toFixed(4)}
+                </p>
+
+                <p>
+                    🕐 ${point.time}
+                </p>
+
+            </div>
+
+        `;
+
+    });
+
+
+    /* Show result */
+
+    document.getElementById(
+        "vehicleResult"
+    ).style.display="block";
+
+
+    /* Create map */
+
+    setTimeout(()=>{
+
+        if(journeyMap){
+
+            journeyMap.remove();
+
+        }
+
+
+        journeyMap =
+            L.map("journeyMap")
+            .setView(
+                [
+                    data[0].lat,
+                    data[0].lon
+                ],
+                13
+            );
+
+
+        L.tileLayer(
+            "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                attribution:
+                    "© OpenStreetMap contributors"
+            }
+        ).addTo(journeyMap);
+
+
+        /* Markers */
+
+        data.forEach((point,index)=>{
+
+            L.marker([
+                point.lat,
+                point.lon
+            ])
+            .addTo(journeyMap)
+            .bindPopup(
+                `<b>${point.camera}</b><br>
+                ${point.location}<br>
+                Time: ${point.time}`
+            );
+
+        });
+
+
+        /* Route */
+
+        const route =
+            data.map(point=>[
+                point.lat,
+                point.lon
+            ]);
+
+
+        journeyRoute =
+            L.polyline(
+                route,
+                {
+                    color:"#38bdf8",
+                    weight:6,
+                    opacity:.9
+                }
+            ).addTo(journeyMap);
+
+
+        journeyMap.fitBounds(
+            journeyRoute.getBounds(),
+            {
+                padding:[30,30]
+            }
+        );
+
+
+    },100);
+
+}
+
+
+/* ======================================================
+                    DISTANCE
+====================================================== */
+
+function calculateDistance(
+    lat1,
+    lon1,
+    lat2,
+    lon2
+){
+
+    const R = 6371;
+
+
+    const dLat =
+        (lat2-lat1)
+        *
+        Math.PI/180;
+
+
+    const dLon =
+        (lon2-lon1)
+        *
+        Math.PI/180;
+
+
+    const a =
+        Math.sin(dLat/2)
+        *
+        Math.sin(dLat/2)
+        +
+        Math.cos(lat1*Math.PI/180)
+        *
+        Math.cos(lat2*Math.PI/180)
+        *
+        Math.sin(dLon/2)
+        *
+        Math.sin(dLon/2);
+
+
+    const c =
+        2 *
+        Math.atan2(
+            Math.sqrt(a),
+            Math.sqrt(1-a)
+        );
+
+
+    return R*c;
+
+}
+
+
+/* ======================================================
+                    AI ASSISTANT
+====================================================== */
+
+function askAI(){
+
+    const input =
+        document.getElementById("aiInput");
+
+
+    const question =
+        input.value
+            .trim()
+            .toLowerCase();
+
+
+    if(!question){
+
+        alert(
+            "Please enter a question."
+        );
+
+        return;
+
+    }
+
+
+    let answer;
+
+
+    if(
+        question.includes("highest")
+        ||
+        question.includes("congestion")
+    ){
+
+        answer =
+            "🔴 MG Road currently has the highest congestion at approximately 91%. Traffic density is significantly above the normal average.";
+
+    }
+
+
+    else if(
+        question.includes("mh12")
+        ||
+        question.includes("journey")
+        ||
+        question.includes("path")
+    ){
+
+        answer =
+            "🚗 MH12AB1234 was detected by CAM01 → CAM02 → CAM04. Its reconstructed journey is approximately 17 minutes with an estimated average speed of 20.8 km/h.";
+
+    }
+
+
+    else if(
+        question.includes("camera")
+    ){
+
+        answer =
+            "📹 CityPulse currently monitors 24 cameras. CAM01 is located on Main Road, CAM02 at Junction A, CAM03 in City Center and CAM04 on the Highway.";
+
+    }
+
+
+    else if(
+        question.includes("speed")
+    ){
+
+        answer =
+            "🏎️ The current average city speed is approximately 32 km/h.";
+
+    }
+
+
+    else if(
+        question.includes("route")
+    ){
+
+        answer =
+            "🗺️ The recommended alternative route is Ring Road because its current congestion is approximately 31%, significantly lower than MG Road.";
+
+    }
+
+
+    else if(
+        question.includes("vehicle")
+    ){
+
+        answer =
+            "🚗 The system currently has 12,452 vehicle detections and is tracking approximately 1,842 active vehicles.";
+
+    }
+
+
+    else{
+
+        answer =
+            "🤖 Based on current traffic data, MG Road has the highest congestion. Ring Road is currently the fastest alternative. Ask me about a vehicle, camera, route or congestion.";
+
+    }
+
+
+    const answerBox =
+        document.getElementById(
+            "aiAnswer"
+        );
+
+
+    answerBox.innerHTML = `
+
+        <strong>
+            🤖 CityPulse AI
+        </strong>
+
+        <p>
+            ${answer}
+        </p>
+
+    `;
+
+
+    answerBox.style.display="block";
+
+
+    input.value="";
+
+}
+
+
+/* ======================================================
+                    ENTER KEY
+====================================================== */
+
+document
+    .getElementById("vehicleInput")
+    .addEventListener(
+        "keypress",
+        function(event){
+
+            if(event.key==="Enter"){
+
+                searchVehicle();
+
+            }
+
+        }
+    );
+
+
+document
+    .getElementById("aiInput")
+    .addEventListener(
+        "keypress",
+        function(event){
+
+            if(event.key==="Enter"){
+
+                askAI();
+
+            }
+
+        }
+    );
+
+
+/* ======================================================
+                INITIAL VEHICLE RESULT
+====================================================== */
+
+document.getElementById(
+    "vehicleResult"
+).style.display="none";
+
+
+</script>
+
+</body>
+</html>
